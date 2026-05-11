@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Task Manager — Каримова Роза</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #161618;
+      --border: #2a2a2e;
+      --accent: #c8f53a;
+      --accent2: #7b61ff;
+      --text: #f0f0f0;
+      --muted: #666;
+      --danger: #ff4d4d;
+      --card-bg: #1a1a1d;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: 0.3;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .glow-orb {
+      position: fixed;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(200,245,58,0.06) 0%, transparent 70%);
+      top: -100px;
+      right: -100px;
+      pointer-events: none;
+      z-index: 0;
+      animation: drift 8s ease-in-out infinite alternate;
+    }
+
+    @keyframes drift {
+      from { transform: translate(0, 0); }
+      to { transform: translate(-60px, 80px); }
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+
+    /* Header */
+    header {
+      margin-bottom: 48px;
+      animation: slideDown 0.6s ease both;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .label-tag {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 3px 10px;
+      border-radius: 2px;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span { color: var(--accent); }
+
+    .student-badge {
+      margin-top: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .student-badge strong { color: var(--text); }
+
+    .dot {
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s ease infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    /* Input area */
+    .input-section {
+      margin-bottom: 40px;
+      animation: slideDown 0.6s 0.1s ease both;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(200,245,58,0.1);
+    }
+
+    input[type="text"]::placeholder { color: var(--muted); }
+
+    .btn-add {
+      background: var(--accent);
+      color: #0d0d0f;
+      border: none;
+      border-radius: 8px;
+      padding: 14px 24px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(200,245,58,0.25); }
+    .btn-add:active { transform: translateY(0); }
+    .btn-add:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Status bar */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      animation: slideDown 0.6s 0.2s ease both;
+    }
+
+    .status-bar .count {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 8px;
+      color: var(--accent);
+    }
+
+    /* Task list */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: slideDown 0.6s 0.25s ease both;
+    }
+
+    .task-item {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: border-color 0.2s, transform 0.2s;
+      animation: itemIn 0.35s ease both;
+    }
+
+    @keyframes itemIn {
+      from { opacity: 0; transform: translateX(-16px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .task-item:hover {
+      border-color: #3a3a40;
+      transform: translateX(4px);
+    }
+
+    .task-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 28px;
+    }
+
+    .task-text {
+      flex: 1;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .btn-del {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 6px 10px;
+      font-size: 16px;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .btn-del:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: rgba(255,77,77,0.08);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-family: 'DM Mono', monospace; font-size: 13px; }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--accent);
+      z-index: 100;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* Error */
+    .error-msg {
+      background: rgba(255,77,77,0.08);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--danger);
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    /* Loading spinner */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-area {
+      display: flex;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    /* Connection status */
+    .api-status {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      margin-top: 10px;
+      color: var(--muted);
+    }
+
+    .api-status.ok { color: var(--accent); }
+    .api-status.err { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <div class="glow-orb"></div>
+
+  <div class="wrapper">
+    <header>
+      <div class="label-tag">DevOps Lab · Railway CD</div>
+      <h1>Task<br/><span>Manager</span></h1>
+      <div class="student-badge">
+        <div class="dot"></div>
+        <span>Студент: <strong>Каримова Роза</strong> &nbsp;|&nbsp; Группа: <strong>COMSE-23</strong></span>
+      </div>
+      <div class="api-status" id="apiStatus">⏳ подключение к API...</div>
+    </header>
+
+    <div class="input-section">
+      <div class="input-row">
+        <input type="text" id="taskInput" placeholder="Введите задачу..." maxlength="200" />
+        <button class="btn-add" id="addBtn" onclick="addTask()">+ Добавить</button>
+      </div>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <div class="status-bar">
+      <span>Задачи</span>
+      <span class="count" id="taskCount">0</span>
+    </div>
+
+    <div id="taskList" class="task-list">
+      <div class="loading-area"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = (window.API_URL || '') + '/api';
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function showError(msg) {
+      const e = document.getElementById('errorMsg');
+      e.textContent = msg;
+      e.style.display = 'block';
+      setTimeout(() => e.style.display = 'none', 4000);
+    }
+
+    async function loadTasks() {
+      try {
+        const res = await fetch(API + '/data');
+        if (!res.ok) throw new Error('Ошибка сервера');
+        const tasks = await res.json();
+        renderTasks(tasks);
+        document.getElementById('apiStatus').textContent = '✓ API подключён';
+        document.getElementById('apiStatus').className = 'api-status ok';
+      } catch (e) {
+        document.getElementById('taskList').innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Не удалось подключиться к API</p></div>';
+        document.getElementById('apiStatus').textContent = '✗ API недоступен';
+        document.getElementById('apiStatus').className = 'api-status err';
+      }
+    }
+
+    function renderTasks(tasks) {
+      const list = document.getElementById('taskList');
+      document.getElementById('taskCount').textContent = tasks.length;
+      if (tasks.length === 0) {
+        list.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>Задач пока нет. Добавьте первую!</p></div>';
+        return;
+      }
+      list.innerHTML = tasks.map((t, i) => `
+        <div class="task-item" id="task-${t.id}">
+          <span class="task-num">#${String(i+1).padStart(2,'0')}</span>
+          <span class="task-text">${escapeHtml(t.text)}</span>
+          <button class="btn-del" onclick="deleteTask(${t.id})" title="Удалить">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    async function addTask() {
+      const input = document.getElementById('taskInput');
+      const text = input.value.trim();
+      if (!text) { showError('Введите текст задачи'); return; }
+
+      const btn = document.getElementById('addBtn');
+      btn.disabled = true;
+      btn.textContent = '...';
+
+      try {
+        const res = await fetch(API + '/data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        if (!res.ok) throw new Error('Ошибка');
+        input.value = '';
+        showToast('✓ Задача добавлена');
+        await loadTasks();
+      } catch (e) {
+        showError('Не удалось добавить задачу');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '+ Добавить';
+      }
+    }
+
+    async function deleteTask(id) {
+      try {
+        await fetch(API + '/data/' + id, { method: 'DELETE' });
+        showToast('✓ Задача удалена');
+        await loadTasks();
+      } catch (e) {
+        showError('Не удалось удалить задачу');
+      }
+    }
+
+    document.getElementById('taskInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    loadTasks();
+  </script>
+</body>
+</html>
