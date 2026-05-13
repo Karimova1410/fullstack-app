@@ -7,6 +7,12 @@ app = Flask(__name__)
 CORS(app)
 
 def get_db():
+    import time
+    for i in range(10):
+        try:
+            return psycopg2.connect(os.environ.get('DATABASE_URL', ''))
+        except Exception:
+            time.sleep(3)
     return psycopg2.connect(os.environ.get('DATABASE_URL', ''))
 
 def init_db():
